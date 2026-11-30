@@ -1761,11 +1761,10 @@ void xulsword::setCipherKey(const char *mod, const char *cipherkey, bool useSecM
     xsThrow("SetCipherKey: module \"%s\" not found.", mod);
     return;
   }
-  sprintf(Outtext,"%s", cipherkey);
 
   // Set the new Cipher Key. IF WRONG CIPHER KEY IS GIVEN, IT CANNOT BE CHANGED WITHOUT RELOAD (SWORD BUG)
-//SWLog::getSystemLog()->logDebug("Actual CipherKey=%s\n", Outtext);
-  MyManager->setCipherKey(mod, Outtext);
+//SWLog::getSystemLog()->logDebug("Actual CipherKey=%s\n", cipherkey);
+  MyManager->setCipherKey(mod, cipherkey);
 }
 
 

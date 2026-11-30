@@ -106,7 +106,6 @@ class xulsword {
   bool MorphSeg;
   bool FireBibleMode;
   SWBuf TextualVariants;
-  char Outtext[256];
   VerseKey EmptyKey;
   SWBuf MyFootnotes;
   SWBuf MyCrossRefs;
