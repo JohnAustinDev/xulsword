@@ -26,7 +26,7 @@ import type { LogLevel } from 'electron-log';
 import type {
   GenBookTOC,
   Repository,
-  SwordConfigEntries,
+  SwordConfEntries,
   SwordFilterType,
   SwordFilterValueType,
   V11nType,
@@ -116,6 +116,16 @@ Valid for Bible modules:
   Scope (see https://github.com/JohnAustinDev/osis-converters)
   AudioCode (see https://github.com/JohnAustinDev/osis-converters)
   NoticeLink and NoticeText - Used to display a prominent message about a text.
+
+Valid for General Book modules:
+  ChapterScopes - Assigns a Bible scope to any of the module's chapters, so the
+    chapters will track together with Bibles and other general books that have
+    ChapterScopes. The value is a JSON object on a single line. Each key is the
+    order path of a chapter, where the first chapter of each parent is 1 and
+    the introduction to a parent is 0 (a parent's path alone is the same as its
+    introduction). Each value is a space separated list of OSIS references
+    and/or ranges using the module's Versification, the main one being first:
+    ChapterScopes={"1/2/1":"Gen.1.26-Gen.1.31 Gen.2.7-Gen.2.22","1/3":"Matt-Rev"}
 
 Valid for Dictionary modules:
   KeySort (see https://github.com/JohnAustinDev/osis-converters)
@@ -1012,7 +1022,7 @@ DEFINITION OF A 'XULSWORD REFERENCE':
   //   type infotype (eg. GlobalOptionFilter)
   getModuleInformation(
     modname: string,
-    paramname: keyof SwordConfigEntries | 'AbsoluteDataPath',
+    paramname: keyof SwordConfEntries | 'AbsoluteDataPath',
   ): string {
     if (this.isReady(true)) {
       const moduleInformation = this.libxulsword.GetModuleInformation(

@@ -56,8 +56,7 @@ shows it. */
 .atext .text-pin {
   z-index: 5;
 }
-.atext.Dicts .text-pin,
-.atext.Genbks .text-pin {
+.atext.Dicts .text-pin {
   display: none;
 }
 

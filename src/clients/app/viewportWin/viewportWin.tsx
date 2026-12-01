@@ -13,6 +13,7 @@ import { GE as G } from '../../G.ts';
 import renderToRoot from '../../controller.tsx';
 import RenderPromise from '../../renderPromise.ts';
 import log from '../../log.ts';
+import { syncChapterScopes } from '../../chapterScopes.ts';
 import {
   clearPending,
   doUntilDone,
@@ -37,6 +38,7 @@ import type {
   RenderPromiseComponent,
   RenderPromiseState,
 } from '../../renderPromise.ts';
+import type { ScopeTrackState } from '../../chapterScopes.ts';
 import type { XulProps } from '../../components/libxul/xul.tsx';
 import type { XulswordState } from '../../components/xulsword/xulsword.tsx';
 
@@ -81,6 +83,10 @@ export default class ViewportWin
 
   destroy: Array<() => void>;
 
+  trackedScopes: ScopeTrackState | null;
+
+  trackedScopesPending: boolean;
+
   atextRefs: Array<React.RefObject<Atext | null>>;
 
   renderPromise: RenderPromise;
@@ -106,6 +112,9 @@ export default class ViewportWin
     this.persistState = this.persistState.bind(this);
 
     this.destroy = [];
+
+    this.trackedScopes = null;
+    this.trackedScopesPending = false;
 
     this.atextRefs = [];
     s.panels.forEach(() => {
@@ -156,6 +165,7 @@ export default class ViewportWin
       }),
     );
     this.updateWindowTitle();
+    syncChapterScopes(this);
     renderPromise.dispatch();
   }
 
@@ -166,6 +176,7 @@ export default class ViewportWin
     const { state, renderPromise } = this;
     this.persistState(prevState, state);
     this.updateWindowTitle();
+    syncChapterScopes(this);
     renderPromise.dispatch();
   }
 

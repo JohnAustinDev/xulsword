@@ -200,7 +200,10 @@ export function getPanelChange<T extends PanelChangeState>(
       // Check if this module is already showing; if so we can just call it done
       // (after updating its key if it has one, and dis-allowing changes to the
       // existing panel).
-      const p = panels.indexOf(module);
+      // A pinned panel does not show a new key, so it can't be used to show one.
+      const p = panels.findIndex(
+        (pm, i) => pm === module && !(key && maintainPins && isPinned[i]),
+      );
       if (p !== -1) {
         if (key) keys[p] = key;
         let n =

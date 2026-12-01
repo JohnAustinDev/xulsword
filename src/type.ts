@@ -395,6 +395,7 @@ export type TabType = {
   label: string;
   labelClass: string;
   noTab: boolean;
+  hasChapterScopes: boolean;
 };
 
 export type ModTypes =
@@ -418,11 +419,16 @@ export type XSMConfigEntries = {
   ChapterZeroIsIntro?: boolean;
 };
 
-export type SwordConfXulsword = {
+export type SwordConfEntriesXulsword = {
   AudioCode?: string[];
+  // General books only. Maps the order path of a chapter (see gbAudioPaths) to
+  // its Bible scope: a space separated list of OSIS references and ranges. Ex:
+  // { '1/2/3': 'Gen.1.26-Gen.1.31 Gen.2.7-Gen.2.22', '1/3': 'Matt-Rev' }
+  ChapterScopes?: Record<string, string>;
+  Scope?: string;
 };
 
-export type DepricatedSwordConfXulsword = {
+export type DepricatedSwordConfEntriesXulsword = {
   NoticeLink?: string;
   NoticeText?: string;
   TabLabel?: string;
@@ -433,15 +439,14 @@ export type DepricatedSwordConfXulsword = {
   FontBackground?: string;
 };
 
-export type SwordConfigEntries = SwordConfXulsword &
-  DepricatedSwordConfXulsword & {
+export type SwordConfEntries = SwordConfEntriesXulsword &
+  DepricatedSwordConfEntriesXulsword & {
     DataPath: string;
     DistributionLicense?: string;
     Lang?: string;
     MinimumVersion?: string;
     PreferredCSSXHTML?: string;
     KeySort?: string;
-    Scope?: string;
     SourceType?: string;
     TextSource?: string;
     Version?: string;
@@ -489,9 +494,9 @@ export type SwordConfigEntries = SwordConfXulsword &
     History?: Array<[string, SwordConfLocalized]>;
   };
 
-export type SwordConfType = SwordConfigEntries &
+export type SwordConfType = SwordConfEntries &
   XSMConfigEntries & {
-    // Extra helper additions
+    // Extra helper additions not in any config file
     module: string;
     reports: NewModuleReportType[];
     sourceRepository: Repository;

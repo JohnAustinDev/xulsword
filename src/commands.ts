@@ -235,7 +235,13 @@ export async function playAudio(
       }
     } else if ('key' in file) {
       const { key, swordModule } = file;
-      if (key && swordModule) {
+      // Audio of a pinned panel plays without changing any panel's location.
+      const { panels, isPinned } = G().Prefs.getComplexValue(
+        'xulsword',
+      ) as typeof S.prefs.xulsword;
+      const showing = isPinned.filter((_p, i) => panels[i] === swordModule);
+      const onlyPinned = showing.length > 0 && showing.every((p) => p);
+      if (key && swordModule && !onlyPinned) {
         await goToLocationGB({
           otherMod: swordModule,
           key,

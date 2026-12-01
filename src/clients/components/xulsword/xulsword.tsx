@@ -10,9 +10,6 @@ import {
   getStatePref,
   clearPending,
   setStatePref,
-  syncChildrensBibles,
-  doUntilDone,
-  isIBTChildrensBible,
   iframeAutoHeightObserver,
 } from '../../common.ts';
 import { getRootElement, getRootNode } from '../../rootNode.ts';
@@ -27,6 +24,11 @@ import SelectOR from '../libxul/selectOR.tsx';
 import SelectVK from '../libxul/selectVK.tsx';
 import AudioPlayer from '../audioPlayer/audioPlayer.tsx';
 import { pageFollowedAudio } from '../../audioTiming.ts';
+import {
+  canPin,
+  isKeyPending,
+  syncChapterScopes,
+} from '../../chapterScopes.ts';
 import Viewport from '../viewport/viewport.tsx';
 import viewportParentH, {
   closeMenupopups,
@@ -48,6 +50,7 @@ import type {
   RenderPromiseState,
 } from '../../renderPromise.ts';
 import type S from '../../../defaultPrefs.ts';
+import type { ScopeTrackState } from '../../chapterScopes.ts';
 import type Atext from '../atext/atext.tsx';
 import type { XulProps } from '../libxul/xul.tsx';
 import type { SelectORMType } from '../libxul/selectOR.tsx';
@@ -95,6 +98,10 @@ export default class Xulsword
 
   destroy: Array<() => void>;
 
+  trackedScopes: ScopeTrackState | null;
+
+  trackedScopesPending: boolean;
+
   atextRefs: Array<React.RefObject<Atext | null>>;
 
   renderPromise: RenderPromise;
@@ -129,6 +136,9 @@ export default class Xulsword
 
     this.destroy = [];
 
+    this.trackedScopes = null;
+    this.trackedScopesPending = false;
+
     this.atextRefs = [];
 
     this.loadingRef = React.createRef();
@@ -159,6 +169,7 @@ export default class Xulsword
     });
     this.xulswordHeightObserver.sync();
     this.syncRootClasses();
+    syncChapterScopes(this);
     renderPromise.dispatch();
   }
 
@@ -168,27 +179,7 @@ export default class Xulsword
 
     this.syncRootClasses();
 
-    if (Build.isWebApp) {
-      doUntilDone((renderPromise2) => {
-        const { keys: prevkeys } = prevState;
-        const { panels, keys } = this.state;
-        const keys2 = syncChildrensBibles(
-          panels,
-          prevkeys,
-          keys,
-          renderPromise2,
-        );
-        if (
-          !renderPromise2?.waiting() &&
-          stringHash(keys) !== stringHash(keys2)
-        ) {
-          if (Build.isDevelopment) {
-            log.debug(`xulsword componentDidUpdate setState:`, { keys: keys2 });
-          }
-          this.setState({ keys: keys2 });
-        }
-      });
-    }
+    syncChapterScopes(this);
 
     const statex = clone({ ...state, historyMenupopup: undefined });
     setStatePref('prefs', 'xulsword', prevState, statex);
@@ -230,7 +221,11 @@ export default class Xulsword
           }
         } else if ('key' in file) {
           const { key } = file;
-          if (key && !keys.includes(key)) {
+          // A pinned panel keeps its own key.
+          const isPinnedFile = state.panels.some(
+            (m, i) => m && m === file.swordModule && state.isPinned[i],
+          );
+          if (key && !keys.includes(key) && !isPinnedFile) {
             a.file = null;
             a.open = false;
             this.setState({ audio: a });
@@ -264,9 +259,11 @@ export default class Xulsword
 
   selectionGenbk(selection: SelectORMType | undefined, _id?: string): void {
     if (selection) {
-      const { panels } = this.state;
+      const { panels, isPinned } = this.state;
       const { otherMod, keys: newkey } = selection;
-      const panelIndex = panels.indexOf(otherMod);
+      const panelIndex = panels.findIndex(
+        (m, i) => m === otherMod && !(isPinned[i] && canPin(m)),
+      );
       if (panelIndex !== -1) {
         this.setState((prevState) => {
           let { keys } = prevState;
@@ -625,12 +622,16 @@ export default class Xulsword
 
     const gbselects: Set<string> = new Set();
     const genbkSelectElements = panels.map((m, i) => {
-      if (m && m in G.Tab && G.Tab[m].tabType === 'Genbks') {
-        // All Children's Bibles track together, so only one select should
-        // ever be shown, and then all will be controlled by it.
-        const mm = isIBTChildrensBible(m, renderPromise) ? 'cb' : m;
-        if (!gbselects.has(mm)) {
-          gbselects.add(mm);
+      if (
+        m &&
+        m in G.Tab &&
+        G.Tab[m].tabType === 'Genbks' &&
+        !(isPinned[i] && canPin(m)) &&
+        // SelectOR would replace an invalid key with its own default.
+        !isKeyPending(m, keys[i], renderPromise)
+      ) {
+        if (!gbselects.has(m)) {
+          gbselects.add(m);
           return (
             <SelectOR
               flex="1"
@@ -641,7 +642,7 @@ export default class Xulsword
                 keys: [keys[i] || ''],
               }}
               enableMultipleSelection={false}
-              enableParentSelection={mm !== 'cb'} // CB's don't have introductions
+              enableParentSelection
               onSelection={selectionGenbk}
             />
           );

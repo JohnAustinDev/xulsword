@@ -31,14 +31,15 @@ import type { XulProps } from '../libxul/xul.tsx';
 import type { XulswordState } from '../xulsword/xulsword.tsx';
 
 // The GenbookChooser uses a TreeView to show the Table Of Contents of those
-// panels that contain general book modules. The keys prop optionally selects
-// a chapter of each general book. The focusPanel is an index into panels to
-// choose one general book's selected key to be scrolled to when GenbookChooser
-// is mounted. Note: this scrolling only happens once after mount (thus
-// applying a new key prop value will perform a scroll).
+// unpinned panels that contain general book modules. The keys prop optionally
+// selects a chapter of each general book. The focusPanel is an index into
+// panels to choose one general book's selected key to be scrolled to when
+// GenbookChooser is mounted, or when a key was changed by something other than
+// the chooser.
 
 export type GenbookChooserProps = {
   panels: Array<string | null>;
+  isPinned: boolean[];
   keys?: Array<string | null>;
   focusPanel?: number | null;
   onAudioClick: (
@@ -62,6 +63,9 @@ export default class GenbookChooser
 
   treeRef: Record<string, React.RefObject<Tree | null>>;
 
+  // The last key to be selected by the user using the chooser.
+  selected: { panelIndex: number; key: string } | null;
+
   renderPromise: RenderPromise;
 
   loadingRef: React.RefObject<HTMLDivElement | null>;
@@ -79,6 +83,7 @@ export default class GenbookChooser
 
     this.treeNodes = {};
     this.treeRef = {};
+    this.selected = null;
 
     this.expandKeyParents = this.expandKeyParents.bind(this);
     this.onNodeClick = this.onNodeClick.bind(this);
@@ -95,8 +100,18 @@ export default class GenbookChooser
     renderPromise.dispatch();
   }
 
-  componentDidUpdate() {
-    const { renderPromise, scrollToSelection } = this;
+  componentDidUpdate(prevProps: GenbookChooserProps) {
+    const { props, renderPromise, scrollToSelection, selected } = this;
+    const { keys } = props;
+    // Scroll again when a key is changed by something other than the chooser,
+    // such as a change of location, but never move the tree after a click.
+    if (
+      diff(prevProps.keys, keys) &&
+      !(selected && keys?.[selected.panelIndex] === selected.key)
+    ) {
+      this.selected = null;
+      this.finishedScrolling = false;
+    }
     scrollToSelection();
     renderPromise.dispatch();
   }
@@ -152,9 +167,12 @@ export default class GenbookChooser
 
   needsTreeParent(panelIndex: number): boolean {
     const { props, treeNodes } = this;
-    const { panels } = props;
+    const { panels, isPinned } = props;
     const treekey = [panels[panelIndex], panelIndex].join('.');
-    return chooserGenbks(panels).length > 1 && treeNodes[treekey].length > 1;
+    return (
+      chooserGenbks(panels, isPinned).length > 1 &&
+      treeNodes[treekey].length > 1
+    );
   }
 
   // Expand parents of key nodes if they are collapsed.
@@ -167,7 +185,7 @@ export default class GenbookChooser
     const treekey = [module, panelIndex].join('.');
     const nodes = treeNodes[treekey];
     if (nodes && key) {
-      const expanded: string[] = [];
+      const expanded: string[] = expandedIDs[panelIndex]?.slice() ?? [];
       if (module && needsTreeParent(panelIndex)) {
         expanded.push(module);
       }
@@ -175,7 +193,7 @@ export default class GenbookChooser
       if (ancestors) {
         ancestors.forEach((id) => expanded.push(id));
       }
-      expandedIDs[panelIndex] = expanded;
+      expandedIDs[panelIndex] = [...new Set(expanded)];
       if (diff(state.expandedIDs, expandedIDs)) this.setState({ expandedIDs });
     }
   }
@@ -207,10 +225,15 @@ export default class GenbookChooser
       onNodeClick,
       needsTreeParent,
     } = this;
-    const { panels, keys, xulswordState: xulswordStateHandler } = props;
+    const {
+      panels,
+      isPinned,
+      keys,
+      xulswordState: xulswordStateHandler,
+    } = props;
     const { expandedIDs } = state;
 
-    const genbkPanels = chooserGenbks(panels);
+    const genbkPanels = chooserGenbks(panels, isPinned);
     const treekeys = (groupIndex: number): [string | null, number] => {
       const [panelIndex] = genbkPanels[groupIndex];
       const module = panels[panelIndex];
@@ -283,6 +306,9 @@ export default class GenbookChooser
                     expandedIDs={expandedIDs[panelIndex]}
                     noAutoScroll={true}
                     onSelection={(sel) => {
+                      if (sel[0]) {
+                        this.selected = { panelIndex, key: sel[0].toString() };
+                      }
                       xulswordStateHandler(newState(panelIndex, sel));
                     }}
                     onExpansion={(exids) => {

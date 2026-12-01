@@ -135,8 +135,11 @@ export default function parseSwordConf(
 
         // Check for RTF where it shouldn't be.
         const rtfControlWords = value.match(/\\\w[\w\d]*/);
-        // AudioChapters JSON encoded unicode causes false alarms.
-        if (rtfControlWords && !['AudioChapters'].includes(entry)) {
+        // JSON encoded unicode causes false alarms.
+        if (
+          rtfControlWords &&
+          !['AudioChapters', 'ChapterScopes'].includes(entry)
+        ) {
           if (!C.SwordConf.rtf.includes(entryBase as never)) {
             reports.push({
               warning: `Config entry '${entry}' should not contain RTF (${value}).`,
@@ -167,6 +170,21 @@ export default function parseSwordConf(
             r.AudioChapters = readVerseKeyAudioConf(acy);
           } else {
             r.AudioChapters = acy;
+          }
+        } else if (entryBase === 'ChapterScopes') {
+          const cs = JSON_parse(value);
+          if (
+            cs &&
+            typeof cs === 'object' &&
+            !Array.isArray(cs) &&
+            Object.values(cs).every((v) => typeof v === 'string') &&
+            Object.keys(cs).length <= C.Server.maxDataObjectKeys
+          ) {
+            r.ChapterScopes = cs as Record<string, string>;
+          } else {
+            reports.push({
+              warning: `Config entry '${entry}' must be a JSON object having only string values and at most ${C.Server.maxDataObjectKeys} of them.`,
+            });
           }
         } else if (
           Object.keys(C.SwordConf.delimited).includes(entry as never)

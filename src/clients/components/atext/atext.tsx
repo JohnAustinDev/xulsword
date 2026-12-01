@@ -52,6 +52,7 @@ import {
   updateColumnSpacer,
 } from './zcolumns.ts';
 import { addAudioTimingSpans } from '../../audioTiming.ts';
+import { hasChapterScope } from '../../chapterScopes.ts';
 import handlerH from './atextH.ts';
 import audioIcon from '../audioIcon/audioIcon.tsx';
 import { getRootNode } from '../../rootNode.ts';
@@ -1126,7 +1127,6 @@ class Atext
       isPinned,
       location,
       module,
-      modkey,
       panelIndex,
       audio,
       ownWindow,
@@ -1143,6 +1143,10 @@ class Atext
 
     // Header logic etc.
     const isVerseKey = module && G.Tab[module].isVerseKey;
+    const modkey = isPinned && state.pin ? state.pin.modkey : props.modkey;
+    // (a pinned panel can always be unpinned)
+    const showPin =
+      isVerseKey || isPinned || hasChapterScope(module, modkey, renderPromise);
 
     // Notebox height
     const doMinimizeNB = this.noteboxMinimized();
@@ -1248,7 +1252,7 @@ class Atext
               checked={showControls ?? false}
             />
           )}
-          {isVerseKey && (
+          {showPin && (
             <Button
               className="text-pin"
               checked={!!isPinned}

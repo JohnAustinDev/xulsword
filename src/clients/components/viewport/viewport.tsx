@@ -12,9 +12,11 @@ import { G, GI } from '../../G.ts';
 import RenderPromise from '../../renderPromise.ts';
 import { getRootElement, getRootNode, getShadowHost } from '../../rootNode.ts';
 import log from '../../log.ts';
+import { canPin } from '../../chapterScopes.ts';
 import {
   audioConfigs,
   audioSelections,
+  chooserGenbks,
   clearPending,
   remoteAudioConfigs,
   remoteAudioSelections,
@@ -391,9 +393,8 @@ export default class Viewport
 
     const Book = G.getBook(G.i18n.language);
 
-    // Only versekey panels can be pinned
-    const isVerseKey = panels.map((m) => Boolean(m && G.Tab[m].isVerseKey));
-    const isPinned = panels.map((_m, i) => isPinned0[i] && isVerseKey[i]);
+    // Only panels that follow the location can be pinned
+    const isPinned = panels.map((m, i) => isPinned0[i] && canPin(m));
 
     const firstUnpinnedBible = panels.find((m, i) => {
       return m && !isPinned[i] && G.Tab[m].type === C.BIBLE;
@@ -558,7 +559,10 @@ export default class Viewport
       (m, i) => m && panelWidths[i] && columns[i],
     );
 
-    const chooser = visiblePanels.some((m) => m && G.Tab[m].type === C.GENBOOK)
+    // A pinned general book cannot be controlled by the chooser.
+    const chooser = chooserGenbks(panels, isPinned).some((group) =>
+      group.some((i) => panelWidths[i] && columns[i]),
+    )
       ? 'genbook'
       : 'bible';
 
@@ -744,6 +748,7 @@ export default class Viewport
             className={`chooser-animation${showChooser ? '' : ' hide'}`}
             key={reset}
             panels={panels}
+            isPinned={isPinned}
             keys={keys}
             focusPanel={focusPanel}
             xulswordState={xulswordState}

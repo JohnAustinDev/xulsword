@@ -18,6 +18,7 @@ import {
   strongsHilights,
 } from '../../common.ts';
 import log from '../../log.ts';
+import { canPin } from '../../chapterScopes.ts';
 import { getElementData } from '../../htmlData.ts';
 import { getRootNode, getSelection } from '../../rootNode.ts';
 import { onVersenumClick } from '../../audioTiming.ts';
@@ -320,7 +321,14 @@ export default function handler(this: Atext, e: React.SyntheticEvent | Event) {
       if (Build.isWebApp && userScrolled === -1 && !scriptScrolled) {
         const { isPinned, module, location, panelIndex, xulswordState } =
           this.props;
-        if (!isPinned && module && location) {
+        if (
+          !isPinned &&
+          module &&
+          module in G.Tab &&
+          G.Tab[module].isVerseKey &&
+          location
+        ) {
+          // Sync all unpinned panels which follow the location.
           let atext: HTMLElement | null = null;
           const scrollSyncs: number[] = [];
           (
@@ -329,12 +337,7 @@ export default function handler(this: Atext, e: React.SyntheticEvent | Event) {
             ) as HTMLElement[]
           ).forEach((txt) => {
             const { index: i, module: mod, ispinned } = txt.dataset;
-            if (
-              mod &&
-              mod in G.Tab &&
-              G.Tab[mod].isVerseKey &&
-              ispinned === 'false'
-            ) {
+            if (canPin(mod) && ispinned === 'false') {
               scrollSyncs.push(Number(i));
               if (Number(i) === panelIndex) atext = txt;
             }

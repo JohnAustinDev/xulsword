@@ -390,6 +390,10 @@ export function getTabs(): TabType[] {
             ? 'rtl'
             : 'ltr',
           noTab: noTabs.includes(module),
+          hasChapterScopes:
+            type === C.GENBOOK &&
+            !!ParsedConfigFiles[module].ChapterScopes &&
+            Object.keys(ParsedConfigFiles[module].ChapterScopes).length > 0,
         };
 
         tabs.push(tab);

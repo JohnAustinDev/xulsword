@@ -8,7 +8,7 @@ import type {
   NewModulesType,
   Repository,
   ShowType,
-  SwordConfigEntries,
+  SwordConfEntries,
   SwordFilterType,
   SwordFilterValueType,
   TabType,
@@ -63,7 +63,7 @@ const C = {
     maxLogJson: 10000, // bytes
     maxDataRecursion: 20, // Some Genbk TOC nodes have at least > 11
     maxDataArrayLength: 1300, // SHRDICT has 1209 entries (next is KKDLDICT at 526 but StrongsHebrew has 8675)
-    maxDataObjectKeys: 512,
+    maxDataObjectKeys: 1300, // ChapterScopes may list every Bible chapter (1189)
     // Set the maximum number of points that can be consumed over some duration
     // in seconds. The WebApp server is configured to allocate points for each
     // IP address.
@@ -202,6 +202,7 @@ const C = {
         label: 'none',
         labelClass: 'none',
         noTab: false,
+        hasChapterScopes: false,
       } as TabType,
       MConfigType: {
         direction: 'ltr',
@@ -248,7 +249,7 @@ const C = {
     AssociatedLocale: { modConf:"Lang",              localeConf:null,             CSS:null },
     PreferredCSSXHTML:{ modConf:"PreferredCSSXHTML", localeConf:null,             CSS:null }
   } satisfies { [key in keyof ConfigType]: {
-      modConf: keyof SwordConfigEntries | null,
+      modConf: keyof SwordConfEntries | null,
       localeConf: string | null,
       CSS: string | null
     }

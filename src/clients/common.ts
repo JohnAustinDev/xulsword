@@ -10,7 +10,6 @@ import {
   gbAudioPaths,
   localizeString,
   randomID,
-  findTreeNodeOrder,
   JSON_attrib_stringify,
   prefType,
   dString,
@@ -831,76 +830,6 @@ export function addHoverLinks(
     });
 }
 
-export function isIBTChildrensBible(
-  tocOrModule: TreeNodeInfo[] | string,
-  renderPromise?: RenderPromise,
-): boolean {
-  if (tocOrModule) {
-    let toc: TreeNodeInfo[] = [];
-    if (typeof tocOrModule === 'string') {
-      if (tocOrModule in G.Tab && G.Tab[tocOrModule].tabType === 'Genbks') {
-        toc = GI.genBookTreeNodes([], renderPromise, tocOrModule);
-      }
-    } else {
-      toc = tocOrModule;
-    }
-    if (!renderPromise?.waiting() && toc.length === 1) {
-      const [top] = toc;
-      if (top && top.childNodes) {
-        const [, ot, nt] = top.childNodes;
-        if (Array.isArray(ot?.childNodes) && Array.isArray(nt?.childNodes)) {
-          return ot.childNodes.length === 133 && nt.childNodes.length === 113;
-        }
-      }
-    }
-  }
-  return false;
-}
-
-// Web app Children's Bibles should always have a valid leaf-node key and
-// should sync across panels. When there are multiple CB panels, the last
-// panel to change should update all the others.
-export function syncChildrensBibles(
-  panels: XulswordState['panels'],
-  prevKeys: XulswordState['keys'],
-  keys: XulswordState['keys'],
-  renderPromise?: RenderPromise,
-): (string | null)[] {
-  const cbTocs: Array<TreeNodeInfo[] | null> = panels.map(() => null);
-  panels.forEach((m, i) => {
-    if (m && m in G.Tab && G.Tab[m].tabType === 'Genbks') {
-      const toc = GI.genBookTreeNodes([], renderPromise, m);
-      if (toc.length && isIBTChildrensBible(toc, renderPromise))
-        cbTocs[i] = toc;
-    }
-  });
-
-  const ks = keys.slice();
-  if (!renderPromise?.waiting()) {
-    // Find the index order of a CB key, prefering any that changed compared
-    // to previous state.
-    let order = -1;
-    panels.forEach((m, i) => {
-      if (cbTocs[i] && m && keys[i]) {
-        if (order === -1 || (prevKeys[i] && keys[i] !== prevKeys[i])) {
-          const r = findTreeNodeOrder(cbTocs[i], { id: keys[i] });
-          if (r) ({ order } = r);
-        }
-      }
-    });
-    // If no CB has a valid key, set all to the first CB chapter.
-    if (order === -1) order = 3;
-    panels.forEach((_m, i) => {
-      if (cbTocs[i]) {
-        const r = findTreeNodeOrder(cbTocs[i], { order });
-        if (r) ks[i] = r.id.toString();
-      }
-    });
-  }
-
-  return ks;
-}
-
 // Return the audio module config objects for a SWORD module's AudioCodes.
 export function audioConfigs(
   module: string,
@@ -1083,13 +1012,17 @@ export function remoteAudioSelections(
   return [];
 }
 
-// Return groups of same-genbook-panels, in chooser order.
+// Return groups of same-genbook-panels, in chooser order. Pinned panels are
+// not included, since the chooser does not control them.
 // Ex: [[0],[1,2]] or [[0,1,2]]
-export function chooserGenbks(panels: Array<string | null>): number[][] {
+export function chooserGenbks(
+  panels: Array<string | null>,
+  isPinned: boolean[],
+): number[][] {
   const r: number[][] = [];
   panels.forEach((m, i) => {
-    if (m && m in G.Tab && G.Tab[m].type === C.GENBOOK) {
-      if (i > 0 && m === panels[i - 1]) {
+    if (m && m in G.Tab && G.Tab[m].type === C.GENBOOK && !isPinned[i]) {
+      if (i > 0 && m === panels[i - 1] && !isPinned[i - 1]) {
         r[r.length - 1].push(i);
       } else {
         r.push([i]);
@@ -1482,7 +1415,7 @@ export function getLangReadable(
   const c1 = cps.shift() || '';
   const c2 = cps.join('-');
   const name = GI.getLanguageName('', renderPromise, c1, getFallbackLocale());
-  const r = includeSub && c2 ? `${name} (${c2})`: name;
+  const r = includeSub && c2 ? `${name} (${c2})` : name;
   return r || code;
 }
 
