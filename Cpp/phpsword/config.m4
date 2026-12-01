@@ -13,9 +13,12 @@ if test $PHP_PHPSWORD != "no"; then
     PHP_ADD_INCLUDE(../sword/include)
     PHP_ADD_INCLUDE(../sword/include/internal/regex)
     
-    # /usr is before ../install in case sword and clucene are installed at /usr
-    PHP_ADD_LIBPATH(/usr/local/lib)
+    # ../install is before /usr/local, so that libsword matches the headers of
+    # ../sword/include. An older libsword in /usr/local/lib will still link, but
+    # then PHP fails to load phpsword because of undefined symbols. /usr/local is
+    # only for when sword and clucene are not built in ../install.
     PHP_ADD_LIBPATH(../install/usr/local/lib)
+    PHP_ADD_LIBPATH(/usr/local/lib)
     
     PHP_ADD_LIBRARY(stdc++, 1, PHPSWORD_SHARED_LIBADD)
     
