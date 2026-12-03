@@ -314,36 +314,53 @@ function Controller(props: ControllerProps) {
     );
   });
 
-  // Installer drag-and-drop setup:
-  /*
-  By electron 37, security restrictions on e.dataTransfer seem to make
-  Drag-and-Drop impossible since file path is no longer available.
+  // Installer drag-and-drop setup: module files (.zip, .xsm) and bookmark
+  // files (.xsb, .txt, .json) dropped onto the main or viewport window are
+  // installed, and bookmark files dropped onto the bookmark manager are
+  // imported. Other windows refuse dropped files, so Chromium will not
+  // replace their content with a dropped file.
   useEffect(() => {
     if (!Build.isElectronApp) return;
+    const { getPathForFile } = window;
     const root = document.getElementById('root');
-    if (!root) return;
-    const outline = (e: DragEvent) => {
-      e.preventDefault();
-      s.modal[1]('outlined');
-    };
-    const normal = (e: DragEvent) => {
-      e.preventDefault();
-      if (!root.contains(e.relatedTarget as HTMLElement)) s.modal[1]('off');
-    };
-    const install = (e: DragEvent) => {
-      e.preventDefault();
-      if (e.dataTransfer?.files.length) {
-        G.Commands.installXulswordModules(
-          Array.from(e.dataTransfer.files).map((f) => f.path) || [],
-        ).catch((er) => {
-          log.error(er);
-        });
-      } else {
+    const hasFiles = (e: DragEvent) =>
+      !!e.dataTransfer?.types.includes('Files');
+    const type = descriptor?.type ?? '';
+    const bookmarksOnly = type === 'bmManagerWin';
+    if (
+      root &&
+      getPathForFile &&
+      (bookmarksOnly || ['xulswordWin', 'viewportWin'].includes(type))
+    ) {
+      const outline = (e: DragEvent) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+        s.modal[1]('outlined');
+      };
+      const normal = (e: DragEvent) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        if (!root.contains(e.relatedTarget as Node | null)) s.modal[1]('off');
+      };
+      const install = (e: DragEvent) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
         s.modal[1]('off');
-      }
-      e.stopPropagation();
-    };
-    if (['xulswordWin', 'viewportWin'].includes(descriptor?.type ?? '')) {
+        const paths = Array.from(e.dataTransfer?.files ?? [])
+          .map((f) => getPathForFile(f))
+          .filter((p) => p && (!bookmarksOnly || /\.(json|xsb|txt)$/i.test(p)));
+        if (paths.length) {
+          const { Commands } = G as GType;
+          (bookmarksOnly
+            ? Commands.importBookmarks(paths)
+            : Commands.installXulswordModules(paths)
+          ).catch((er) => {
+            log.error(er);
+          });
+        }
+      };
       root.addEventListener('dragover', outline);
       root.addEventListener('dragleave', normal);
       root.addEventListener('drop', install);
@@ -353,7 +370,18 @@ function Controller(props: ControllerProps) {
         root.removeEventListener('drop', install);
       };
     }
-  });*/
+    const refuse = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
+    };
+    document.addEventListener('dragover', refuse);
+    document.addEventListener('drop', refuse);
+    return () => {
+      document.removeEventListener('dragover', refuse);
+      document.removeEventListener('drop', refuse);
+    };
+  }, [descriptor?.type]);
 
   // Modal warn/error/cipher-keys dialog on modulesInstalled:
   useEffect(() => {

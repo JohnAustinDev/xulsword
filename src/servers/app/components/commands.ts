@@ -842,9 +842,12 @@ const Commands = {
   ): Promise<NewModulesType> {
     const extensions = ['json', 'xsb', 'txt'];
     let importFiles: string[] | undefined = paths;
-    let [callingWin]: Array<BrowserWindow | undefined> = getBrowserWindows({
-      type: 'xulswordWin',
-    });
+    // Use the calling window (such as the bookmark manager) as the dialog
+    // parent and to report results, or else the main window.
+    const callerID = arguments[3] as number | undefined;
+    let callingWin: BrowserWindow | undefined =
+      (callerID !== undefined && BrowserWindow.fromId(callerID)) ||
+      getBrowserWindows({ type: 'xulswordWin' })[0];
     if (!paths) {
       const obj = await dialog.showOpenDialog(callingWin, {
         title: i18n.t('menu.addNewModule'),

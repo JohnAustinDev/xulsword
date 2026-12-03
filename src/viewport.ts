@@ -96,8 +96,8 @@ export function sortTabsByLocale<T extends TabType[] | string[]>(
 }
 
 // Modify the xulsword state object adding new modules to tabs and panels.
-// NOTE: The passed state is modified in place as well as returned, unless
-// called from a renderer, in which case the passed state is NOT modified.
+// NOTE: The passed state is modified in place as well as returned, so pass a
+// copy to compare the result with the original state.
 export function getModuleChange<T extends PanelChangeState>(
   modules: string[],
   state: T,
@@ -138,8 +138,8 @@ export function getModuleChange<T extends PanelChangeState>(
 // If panels argument is provided, only the given panel(s) may be updated. If a
 // panel is updated and it does not have a tab for the new module, that tab will be
 // added to the panel. Viewport location may also be updated.
-// NOTE: The passed state is modified in place as well as returned, unless
-// called from a renderer, in which case the passed state is NOT modified.
+// NOTE: The passed state is modified in place as well as returned, so pass a
+// copy to compare the result with the original state.
 export function getPanelChange<T extends PanelChangeState>(
   options: Partial<PanelChangeOptions>,
   state: T,
@@ -157,10 +157,12 @@ export function getPanelChange<T extends PanelChangeState>(
     ...defaults,
     ...options,
   };
+  // Copy the list, since entries are cleared as they are handled and the
+  // caller may still need its list.
   const modules: Array<string | LocationORType | undefined> = Array.isArray(
     whichModuleOrLocGB,
   )
-    ? whichModuleOrLocGB
+    ? whichModuleOrLocGB.slice()
     : [whichModuleOrLocGB];
   const { Tab } = G();
   let allowedPanels: number[];
@@ -295,8 +297,8 @@ export function getPanelChange<T extends PanelChangeState>(
 // Modify xulsword state changing the tab banks of one, or all, panels. The
 // tab(s) for a module, a list of modules, a type of module, or all modules,
 // will be updated. Those tabs may be shown, hidden, or toggled.
-// NOTE: The passed state is modified in place as well as returned, unless
-// called from a renderer, in which case the passed state is NOT modified.
+// NOTE: The passed state is modified in place as well as returned, so pass a
+// copy to compare the result with the original state.
 export function getTabChange<T extends TabChangeState>(
   options: Partial<TabChangeOptions>,
   state: T,

@@ -5,6 +5,7 @@ import { getModuleChange, sortTabsByLocale } from '../../../viewport.ts';
 import S from '../../../defaultPrefs.ts';
 import {
   keep,
+  cloneAny,
   diff,
   drop,
   validateViewportModulePrefs,
@@ -132,7 +133,6 @@ export default class ViewportWin
     );
     this.destroy.push(
       Subscription.subscribe.modulesInstalled((newmods: NewModulesType) => {
-        const { state } = this;
         const whichTab = sortTabsByLocale(
           newmods.modules
             .filter(
@@ -145,7 +145,10 @@ export default class ViewportWin
             .map((c) => c.module),
         );
         doUntilDone((rp) => {
-          const xs = getModuleChange(whichTab, state, rp, {
+          // getModuleChange modifies the state it is given, so give it a copy,
+          // or persistState would find nothing changed and save nothing.
+          const { state } = this;
+          const xs = getModuleChange(whichTab, cloneAny(state), rp, {
             maintainWidePanels: true,
             maintainPins: false,
           });

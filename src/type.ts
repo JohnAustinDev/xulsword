@@ -70,6 +70,8 @@ declare global {
   export interface Window {
     IPC: ReturnType<typeof getIPC>;
     ProcessInfo: ReturnType<typeof getProcessInfo>;
+    // Electron app only: the local path of a dropped File.
+    getPathForFile?: (file: File) => string;
     WebAppClient: 'BibleBrowser' | 'Widgets';
     WebAppTextScroll: {
       userScrolled: number;
