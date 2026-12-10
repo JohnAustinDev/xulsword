@@ -1,5 +1,9 @@
 import React from 'react';
-import { setGlobalPanels, validateModulePrefs } from '../../common.ts';
+import {
+  isFallbackLocale,
+  setGlobalPanels,
+  validateModulePrefs,
+} from '../../common.ts';
 import { sanitizeHTML } from '../../sanitizeHTML.ts';
 import S from '../../defaultPrefs.ts';
 import C from '../../constant.ts';
@@ -23,7 +27,11 @@ import defaultSettings, {
 import './shadowRoot.scss';
 import './webapp.css';
 
-import type { PrefRoot, PrefValue } from '../../type.ts';
+import type {
+  FallbackLocaleType,
+  PrefRoot,
+  PrefValue,
+} from '../../type.ts';
 
 window.WebAppClient = 'BibleBrowser';
 
@@ -205,9 +213,10 @@ socket.on('connect', () => {
       locale = langcode && isWebappLocale(langcode) ? langcode : 'en';
       Prefs.setCharPref('global.locale', locale);
     }
-    // global.fallbackLocale must be 'en' or 'ru' (see C.LocalePreferredFeature).
-    let fallbackLocale: 'en' | 'ru' = 'en';
-    if (langcode === 'en' || langcode === 'ru') fallbackLocale = langcode;
+    // global.fallbackLocale must be one of C.FallbackLocales (see
+    // C.LocalePreferredFeature).
+    let fallbackLocale: FallbackLocaleType = 'en';
+    if (isFallbackLocale(langcode)) fallbackLocale = langcode;
     else if (langcode && langcode in C.FallbackLanguage)
       fallbackLocale = C.FallbackLanguage[langcode];
     else if (locale in C.FallbackLanguage)

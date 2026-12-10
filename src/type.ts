@@ -532,6 +532,15 @@ export type XulswordFeatureMods = Record<XulswordFeatures, string[]>;
 
 export type FeatureMods = SwordFeatureMods & XulswordFeatureMods;
 
+// Each one is listed in C.FallbackLocales and has an entry in
+// C.LocalePreferredFeature. It chooses locale dependent things like Strong's
+// modules and the table of language names. Do not confuse it with
+// I18nFallbackType.
+export type FallbackLocaleType = 'en' | 'ru' | 'de';
+
+// The i18n fallback languages.
+export type I18nFallbackType = 'en' | 'ru';
+
 export type ModulesCache = Record<
   string,
   {

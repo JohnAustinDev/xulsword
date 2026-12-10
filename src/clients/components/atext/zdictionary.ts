@@ -1,4 +1,9 @@
-import { JSON_attrib_stringify, getSwordOptions } from '../../../common.ts';
+import {
+  JSON_attrib_stringify,
+  getFallbackLocale,
+  getSwordOptions,
+  sortFeatureModules,
+} from '../../../common.ts';
 import Cache from '../../../cache.ts';
 import type S from '../../../defaultPrefs.ts';
 import C from '../../../constant.ts';
@@ -355,10 +360,7 @@ function lookupStrongsNumber(
   const mod = (feature in f && f[feature]) || null;
   if (!mod) {
     if (reason) {
-      const requires =
-        C.LocalePreferredFeature[G.i18n.language === 'en' ? 'en' : 'ru'][
-          feature
-        ];
+      const requires = C.LocalePreferredFeature[getFallbackLocale()][feature];
       if (requires?.length) reason.requires.push(...requires);
     }
     return { mod: null, key: null };
@@ -384,11 +386,9 @@ function lookupStrongsNumber(
   // Try out key possibilities until we find a correct key. Some modules lack
   // some numbers (StrongsGreek has no 3778) so then try the feature's other
   // modules, preferring those of the locale.
-  const locale = G.i18n.language === 'en' ? 'en' : 'ru';
   const mods = [
     mod,
-    ...(C.LocalePreferredFeature[locale][feature] ?? []),
-    ...G.FeatureModules[feature],
+    ...sortFeatureModules(feature, G.FeatureModules[feature]),
   ].filter((m, i, a) => m in G.Tab && a.indexOf(m) === i);
   const r = GI.LibSword.getFirstDictionaryEntry(
     { mod: '', key: '', text: C.NOTFOUND, notes: '' },

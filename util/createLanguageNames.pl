@@ -14,11 +14,14 @@
 #         DateTime::Locale. The locale of the language's primary country
 #         (from LanguageCodes.tab) is tried first.
 #   ru:   The Russian name of each language, from CLDR's localenames data.
-#         Other languages can be added to @NAMES.
+#   de:   The German name of each language, from the same data.
+#         Other languages can be added to @NAMES. Each fallback locale of
+#         xulsword (C.FallbackLocales) should be listed.
 #
 # Names from IBT's language manifest then replace the names above. It has
-# English, Russian and local names of many languages of Russia and Central
-# Asia. It also uses some codes of its own, like 'kr2' (Balkar).
+# English, local and other names (name_ru, name_de...) of many languages of
+# Russia and Central Asia. It also uses some codes of its own, like 'kr2'
+# (Balkar).
 #
 # Finally, the names in %SPECIAL replace all others.
 #
@@ -52,12 +55,15 @@ my $URL    = "https://www.ethnologue.com/codes/$DATA.zip";
 my $ISOURL = 'https://iso639-3.sil.org/sites/iso639-3/files/downloads/iso-639-3.tab';
 my $IBTURL = 'https://ibtrussia.org/sites/default/files/language_manifest.json';
 my $CLDR   = '49.0.0';
-my @NAMES  = ('ru'); # also list language names in these languages
+my @NAMES  = ('ru', 'de'); # also list language names in these languages
 
 # Names that replace those from all sources: map => { code => name }.
 my %SPECIAL = (
   ru => {
     hbo => 'древнееврейский язык', # Ancient Hebrew
+  },
+  de => {
+    hbo => 'Althebräisch', # Ancient Hebrew
   },
 );
 my $OUT    = File::Spec->catfile(abs_path("$Bin/.."), 'assets', 'locales', 'languageNames.json');
@@ -173,9 +179,9 @@ foreach my $key (sort keys %$ibt) {
   next if $id eq '';
   my %maps = (en => \%en, self => \%self);
   my %fields = (en => 'name_en', self => 'name_local');
-  if (exists $other{ru}) {
-    $maps{ru}   = $other{ru};
-    $fields{ru} = 'name_ru';
+  foreach my $lang (@NAMES) {
+    $maps{$lang}   = $other{$lang};
+    $fields{$lang} = "name_$lang";
   }
   foreach my $m (keys %maps) {
     my $name = $r->{$fields{$m}} // '';

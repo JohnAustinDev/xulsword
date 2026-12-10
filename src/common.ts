@@ -18,6 +18,8 @@ import type {
   RowSelection,
   HTTPDownload,
   GType,
+  FallbackLocaleType,
+  FeatureMods,
   VerseKeyAudioConf,
   GenBookAudioConf,
   VerseKeyAudio,
@@ -976,11 +978,72 @@ export function validateGlobalModulePrefs(
       string[],
     ];
     if (!(f in feature) && Array.isArray(fmods) && fmods.length) {
-      const pref = C.LocalePreferredFeature[getFallbackLocale()]?.[f];
-      feature[f] = pref?.find((m) => fmods.includes(m)) || fmods[0];
+      [feature[f]] = sortFeatureModules(f, fmods);
     }
   });
   globalPopup.feature = feature;
+}
+
+// Features whose best module depends on the program locale, such as Strong's
+// dictionaries, which are written in a particular language.
+function isLocaleFeature(feature: keyof FeatureMods): boolean {
+  return Object.values(C.LocalePreferredFeature).some((p) => feature in p);
+}
+
+// Is a module written in the language of the program locale? Only the base
+// language is compared, so de-DE matches de and ru-CA matches ru.
+function isInLocaleLanguage(module: string): boolean {
+  const base = (code: string) => code.toLowerCase().replace(/[-_].*$/, '');
+  const lang = G().Tabs.find((t) => t.module === module)?.lang;
+  const locale = G().Prefs.getCharPref('global.locale');
+  return !!lang && !!locale && base(lang) === base(locale);
+}
+
+// Return modules providing a feature in order of preference for the program
+// locale. For locale features, modules in the locale's language come first,
+// then the locale's preferred modules (C.LocalePreferredFeature), then the
+// rest in their given order.
+export function sortFeatureModules(
+  feature: keyof FeatureMods,
+  modules: string[],
+): string[] {
+  if (!isLocaleFeature(feature)) return modules.slice();
+  const preferred = C.LocalePreferredFeature[getFallbackLocale()]?.[feature];
+  const rank = (m: string) => {
+    if (isInLocaleLanguage(m)) return 0;
+    if (preferred?.includes(m)) return 1;
+    return 2;
+  };
+  // Array sort is stable, so modules of equal rank keep their given order.
+  return modules.slice().sort((a, b) => rank(a) - rank(b));
+}
+
+// After modules are installed, switch each locale feature to a newly
+// installed module in the program locale's language, unless the feature's
+// current module is already in that language. A choice made before is
+// replaced only when a module in the locale's language is installed, so it
+// is not undone every time module prefs are validated.
+export function preferNewLocaleFeatureModules(newModules: string[]) {
+  const feature = G().Prefs.getComplexValue(
+    'global.popup.feature',
+  ) as typeof S.prefs.global.popup.feature;
+  const change: typeof S.prefs.global.popup.feature = {};
+  Object.entries(G().FeatureModules).forEach((entry) => {
+    const [f, fmods] = entry as [
+      keyof typeof S.prefs.global.popup.feature,
+      string[],
+    ];
+    if (!isLocaleFeature(f) || !Array.isArray(fmods)) return;
+    const current = feature[f];
+    if (current && isInLocaleLanguage(current)) return;
+    const m = newModules.find(
+      (nm) => fmods.includes(nm) && isInLocaleLanguage(nm),
+    );
+    if (m) change[f] = m;
+  });
+  if (Object.keys(change).length) {
+    G().Prefs.mergeValue('global.popup.feature', change);
+  }
 }
 
 // Return the label of the bookmark Import or Export command. A locale that
@@ -1000,18 +1063,25 @@ export function bookmarkTransferLabel(
   return `${verb} ${i18n.t('menu.bookmarks')}`;
 }
 
-// Return the fallback locale of the global locale, which is always 'en' or
-// 'ru'.
-export function getFallbackLocale(): 'en' | 'ru' {
+// Is a locale its own fallback locale (one of C.FallbackLocales)?
+export function isFallbackLocale(
+  locale: string | undefined,
+): locale is FallbackLocaleType {
+  return !!locale && (C.FallbackLocales as string[]).includes(locale);
+}
+
+// Return the fallback locale of the global locale, which is always one of
+// C.FallbackLocales.
+export function getFallbackLocale(): FallbackLocaleType {
   const { Prefs } = G();
   if (Build.isWebApp) {
     const fbloc = Prefs.getCharPref('global.fallbackLocale');
-    return fbloc === 'ru' ? 'ru' : 'en';
+    return isFallbackLocale(fbloc) ? fbloc : 'en';
   }
   const loc = Prefs.getCharPref('global.locale');
-  if (['en', 'ru'].includes(loc)) return loc as 'en' | 'ru';
+  if (isFallbackLocale(loc)) return loc;
   const fbloc = C.FallbackLanguage[loc];
-  return fbloc === 'ru' ? 'ru' : 'en';
+  return isFallbackLocale(fbloc) ? fbloc : 'en';
 }
 
 export function noAutoSearchIndex(Prefs: GType['Prefs'], module: string) {

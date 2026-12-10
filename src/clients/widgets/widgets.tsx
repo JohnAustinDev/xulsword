@@ -7,6 +7,7 @@ import {
   getReactComponents,
 } from '../web-common.ts';
 import C from '../../constant.ts';
+import { isFallbackLocale } from '../../common.ts';
 import { cachePreload } from '../common.ts';
 import log from '../log.ts';
 import { ignoreMouseRightClick, setRootNode } from '../rootNode.ts';
@@ -47,7 +48,9 @@ if (widgets.length) {
       writeSettingsToPrefsStores({}, 'none'); // sets default prefs
       if (!locale || !C.Locales.some((x) => x[0] === locale)) locale = 'en';
       Prefs.setCharPref('global.locale', locale);
-      const fallback = locale === 'en' || locale === 'ru' ? locale : 'en';
+      const fallback = isFallbackLocale(locale)
+        ? locale
+        : (C.FallbackLanguage[locale] ?? 'en');
       Prefs.setCharPref('global.fallbackLocale', fallback);
 
       cachePreload(locale, [

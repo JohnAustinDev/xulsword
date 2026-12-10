@@ -14,6 +14,7 @@ import type {
   GType,
   NewModuleReportType,
   Repository,
+  SwordConfLocalized,
   SwordConfType,
   VerseKeyAudioConf,
 } from '../type.ts';
@@ -156,11 +157,6 @@ export default function parseSwordConf(
             const eold = r.History.find((y) => y[0] === version);
             const enew = eold || [version as string, {}];
             (enew[1] as any)[loc || 'en'] = value;
-            if (
-              loc === i18n.language ||
-              (loc === 'en' && (!('locale' in enew[1]) || !enew[1].locale))
-            )
-              (enew[1] as any).locale = value;
             if (!eold) r.History.push(enew as any);
           }
         } else if (entryBase === 'AudioChapters') {
@@ -205,11 +201,7 @@ export default function parseSwordConf(
           const loc = entry.substring(entryBase.length + 1) || 'en';
           if (!(ent in r)) (r as any)[ent] = {};
           const o = r[ent];
-          if (o) {
-            o[loc] = value;
-            if (loc === i18n.language || (loc === 'en' && !o.locale))
-              o.locale = value;
-          }
+          if (o) o[loc] = value;
         } else {
           // default is string;
           const rx = r as any;
@@ -218,6 +210,23 @@ export default function parseSwordConf(
       }
     }
   }
+
+  // Choose the text of each localized entry for the program locale: the
+  // locale itself, then its base language (ky for ky-Cyrl), then its fallback
+  // locale (ru for kk), then English, which is an entry without a suffix.
+  const lng = i18n.language || 'en';
+  const preferred = [lng, lng.replace(/-.*$/, ''), C.FallbackLanguage[lng], 'en'];
+  const setLocale = (o: SwordConfLocalized) => {
+    const loc = preferred.find(
+      (l) => l && l !== 'locale' && Object.hasOwn(o, l),
+    );
+    if (loc) o.locale = o[loc];
+  };
+  C.SwordConf.localization.forEach((ent) => {
+    const o = r[ent];
+    if (o) setLocale(o);
+  });
+  r.History?.forEach((h) => setLocale(h[1]));
 
   // Check, warn and fix SWORD enums
   const direction = ['LtoR', 'RtoL', 'BiDi'];

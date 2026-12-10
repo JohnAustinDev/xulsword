@@ -30,6 +30,7 @@ import {
   keep,
   localizeString,
   pad,
+  preferNewLocaleFeatureModules,
   validateModulePrefs,
 } from '../../common.ts';
 import C from '../../constant.ts';
@@ -384,6 +385,7 @@ const openXulswordWindow = () => {
               (nkconf) => nkconf.module === nmconf.module,
             ),
         );
+        preferNewLocaleFeatureModules(newmods.modules.map((c) => c.module));
         if (callingWinID) {
           // At this point, all windows' modules have been checked and updated to
           // reference only installed modules. We just need to add new tabs and
@@ -496,6 +498,22 @@ const openXulswordWindow = () => {
   return xulswordWindow;
 };
 
+// Return the program locale for a system language tag, or undefined if there
+// is none. The longest leading part of the tag that is a locale code wins, so
+// uz-Cyrl-UZ gives uz-Cyrl and ru-RU gives ru. Otherwise the first locale of
+// the same base language is used, so uz-UZ gives uz-Latn and ky gives ky-Cyrl.
+function localeOfSystemLanguage(tag: string): string | undefined {
+  const codes = C.Locales.map((l) => l[0] as string);
+  const parts = tag.split(/[-_]/);
+  for (let n = parts.length; n > 0; n -= 1) {
+    const sub = parts.slice(0, n).join('-').toLowerCase();
+    const code = codes.find((c) => c.toLowerCase() === sub);
+    if (code) return code;
+  }
+  const base = parts[0].toLowerCase();
+  return codes.find((c) => c.replace(/-.*$/, '').toLowerCase() === base);
+}
+
 const init = async () => {
   if (Build.isDevelopment) {
     (devToolsInstaller as any)(REACT_DEVELOPER_TOOLS)
@@ -506,14 +524,9 @@ const init = async () => {
   let lng = Prefs.getCharPref('global.locale');
   if (!lng) {
     // Choose a starting locale based on the host machine's system language.
-    const langs = C.Locales.map((x) => x[0].replace(/-.*$/, ''));
     const plangs = app.getPreferredSystemLanguages();
     log.info(`App locale is not set. Preferred system languages are: `, plangs);
-    plangs.forEach((l) => {
-      const ls = l.replace(/-.*$/, '');
-      if (!lng && langs.includes(ls)) lng = ls;
-    });
-    lng = lng || 'ru';
+    lng = plangs.map((l) => localeOfSystemLanguage(l)).find(Boolean) || 'ru';
     log.info(`Choosing language: ${lng}`);
     Prefs.setCharPref('global.locale', lng);
     // Set the starting moduleManager language selection

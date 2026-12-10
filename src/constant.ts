@@ -3,7 +3,9 @@ import type { LogLevel } from 'electron-log';
 import type {
   BookGroupType,
   ConfigType,
+  FallbackLocaleType,
   FeatureMods,
+  I18nFallbackType,
   ModTypes,
   NewModulesType,
   Repository,
@@ -286,6 +288,8 @@ const C = {
     ['uz-Cyrl', 'Ўзбекча', 'ltr', true],
   ] as const,
 
+  // The locale used for each locale's missing translations (see
+  // I18nFallbackType). This is not its fallback locale (see FallbackLocales).
   FallbackLanguage: {
     en: 'en',
     ru: 'en',
@@ -303,7 +307,7 @@ const C = {
     'tt-Cyrl': 'ru',
     'uz-Cyrl': 'ru',
     'uz-Latn': 'en',
-  } as Record<string, 'en' | 'ru'>,
+  } as Record<string, I18nFallbackType>,
 
   // SupportedV11ns are the versification systems supported by libxulsword's
   // current SWORD engine.
@@ -584,6 +588,10 @@ const C = {
     GreekDef: /S_G/,
   } as { [key in keyof FeatureMods]?: RegExp },
 
+  // Locales that are their own fallback locale. Every other locale uses the
+  // one given by FallbackLanguage.
+  FallbackLocales: ['en', 'ru', 'de'] as FallbackLocaleType[],
+
   LocalePreferredFeature: {
     en: {
       HebrewDef: ['StrongsHebrew'],
@@ -595,7 +603,12 @@ const C = {
       GreekDef: ['StrongsGreekRU'],
       GreekParse: [''],
     },
-  } as { [k in 'en' | 'ru']: Partial<FeatureMods> },
+    de: {
+      HebrewDef: ['StrongsHebrew'],
+      GreekDef: ['GerStrongsGreek'],
+      GreekParse: [''],
+    },
+  } as { [k in FallbackLocaleType]: Partial<FeatureMods> },
 
   // These Atext props can be 'pinned' to become independant state properties.
   PinProps: [

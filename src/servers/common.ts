@@ -16,6 +16,7 @@ import {
   clone,
   localizeString,
   audioConfStrings,
+  isFallbackLocale,
 } from '../common.ts';
 import Cache from '../cache.ts';
 import Subscription from '../subscription.ts';
@@ -38,6 +39,8 @@ import type { TreeNodeInfo } from '@blueprintjs/core';
 import type ZIP from 'adm-zip';
 import type {
   TabType,
+  FallbackLocaleType,
+  I18nFallbackType,
   BookType,
   ModTypes,
   V11nType,
@@ -63,7 +66,12 @@ import type PrefsElectron from './app/prefs.ts';
 // module book order in lieu of locale book order or xulsword default order
 // (see C.SupportedBooks). Doing so provides a common order for book lists
 // etc., simpler data structures, and a better experience for the user.
-export function getBooks(locale: string, fallback?: 'en' | 'ru'): BookType[] {
+// Book names missing from the locale come from fallback, which defaults to
+// C.FallbackLanguage[locale].
+export function getBooks(
+  locale: string,
+  fallback?: I18nFallbackType,
+): BookType[] {
   const fbloc = fallback ?? C.FallbackLanguage[locale];
   if (!Cache.has('books', locale, fbloc)) {
     const readLocale = (locale: string) => {
@@ -145,7 +153,7 @@ export function getBooks(locale: string, fallback?: 'en' | 'ru'): BookType[] {
 
 export function getBook(
   locale: string,
-  fallback?: 'en' | 'ru',
+  fallback?: I18nFallbackType,
 ): Record<OSISBookType, BookType> {
   const book = {} as ReturnType<typeof getBook>;
   getBooks(locale, fallback).forEach((bk: BookType) => {
@@ -1103,11 +1111,16 @@ export function inlineAudioFile(
   return { audio: '', timing: '' };
 }
 
-// Return the name of a language in locale (which must be 'en' or 'ru'), or
+// Return the name of a language in locale (one of C.FallbackLocales), or
 // else the language's name for itself, or else its English name, or else ''.
+// A fallback locale without a table in languageNames.json uses the English
+// table (util/createLanguageNames.pl should list each fallback locale).
 // A language's name for itself may list several scripts, like 'кыргызча /
 // Kırgızça', in which case only the first is returned.
-export function getLanguageName(code: string, locale: 'en' | 'ru'): string {
+export function getLanguageName(
+  code: string,
+  locale: FallbackLocaleType,
+): string {
   if (!Cache.has('languageNames')) {
     let languageNames = {} as Record<string, Record<string, string>>;
     const path = Dirs.xsAsset.clone();
@@ -1129,7 +1142,8 @@ export function getLanguageName(code: string, locale: 'en' | 'ru'): string {
     '';
 
   return (
-    name(names[locale === 'ru' ? 'ru' : 'en']) ||
+    // locale comes from clients, so only index names with a fallback locale.
+    name((isFallbackLocale(locale) && names[locale]) || names.en) ||
     name(names.self).split(' / ')[0] ||
     name(names.en)
   );
