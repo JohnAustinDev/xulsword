@@ -13,5 +13,7 @@
   "normal": "osnovno",
   "variant": "različica",
   "both": "oboje",
-  "Show or hide images.": "Pokaži ali skrij slike."
+  "Show or hide images.": "Pokaži ali skrij slike.",
+  "Import Bookmarks": "Uvozi zaznamke",
+  "Export Bookmarks": "Izvozi zaznamke"
 }

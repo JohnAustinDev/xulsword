@@ -4,6 +4,7 @@ import path from 'path';
 import i18n from 'i18next';
 import {
   bookmarkItemIconPath,
+  bookmarkTransferLabel,
   clone,
   localizeBookmark,
   xulswordLocation,
@@ -524,9 +525,10 @@ export default class MainMenuBuilder {
         },
         { type: 'separator' },
         {
-          label: `${ts('menu.import').replace(/[.…]+$/, '')} ${i18n.t(
-            'menu.bookmarks',
-          )}`,
+          label: bookmarkTransferLabel(i18n, 'import').replace(
+            /(?<!&)&(?!&)/g,
+            '&&',
+          ),
           click: d(() => {
             Commands.importBookmarks().catch((er) => {
               log.error(er);
@@ -534,9 +536,10 @@ export default class MainMenuBuilder {
           }),
         },
         {
-          label: `${ts('menu.export').replace(/[.…]+$/, '')} ${i18n.t(
-            'menu.bookmarks',
-          )}`,
+          label: bookmarkTransferLabel(i18n, 'export').replace(
+            /(?<!&)&(?!&)/g,
+            '&&',
+          ),
           enabled: haveBookmarks,
           click: d(() => {
             Commands.exportBookmarks().catch((er) => {
@@ -775,7 +778,7 @@ export default class MainMenuBuilder {
       label: ts('menu.view'),
       submenu: [
         {
-          label: i18n.t('Toggle Full Screen'),
+          label: i18n.t('Toggle Full Screen', { ns: 'xulsword4' }),
           visible: false,
           accelerator: C.UI.AcceleratorKey.toggleFullScreen,
           click: d(() => {

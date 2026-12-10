@@ -983,6 +983,23 @@ export function validateGlobalModulePrefs(
   globalPopup.feature = feature;
 }
 
+// Return the label of the bookmark Import or Export command. A locale that
+// translates the whole phrase gets it, because joining two words does not
+// give the right word order in every language. Other locales join their own
+// words, so they keep a translated label instead of falling back to English.
+export function bookmarkTransferLabel(
+  i18n: Pick<GType['i18n'], 't' | 'language'>,
+  command: 'import' | 'export',
+): string {
+  const phrase = i18n.t(
+    command === 'import' ? 'Import Bookmarks' : 'Export Bookmarks',
+    { ns: 'xulsword4', lngs: [i18n.language], defaultValue: '' },
+  );
+  if (phrase) return phrase;
+  const verb = i18n.t(`menu.${command}`).replace(/[.…]+$/, '');
+  return `${verb} ${i18n.t('menu.bookmarks')}`;
+}
+
 // Return the fallback locale of the global locale, which is always 'en' or
 // 'ru'.
 export function getFallbackLocale(): 'en' | 'ru' {

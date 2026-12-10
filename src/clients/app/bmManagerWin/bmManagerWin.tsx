@@ -9,6 +9,7 @@ import {
   tableRowIndexesToBPSelection,
 } from '../../../common.ts';
 import S from '../../../defaultPrefs.ts';
+import { bookmarkTransferLabel } from '../../../common.ts';
 import { GE as G } from '../../G.ts';
 import RenderPromise, { RenderPromiseComponent } from '../../renderPromise.ts';
 import renderToRoot from '../../controller.tsx';
@@ -319,17 +320,13 @@ export default class BMManagerWin
           <Button
             id="button.import"
             icon="import"
-            title={`${G.i18n.t('menu.import').replace(/[.…]+$/, '')} ${G.i18n.t(
-              'menu.bookmarks',
-            )}`}
+            title={bookmarkTransferLabel(G.i18n, 'import')}
           />
           <Button
             id="button.export"
             icon="export"
-            disabled={S.bookmarks.rootfolder.childNodes.length > 0}
-            title={`${G.i18n.t('menu.export').replace(/[.…]+$/, '')} ${G.i18n.t(
-              'menu.bookmarks',
-            )}`}
+            disabled={rootfolder.childNodes.length === 0}
+            title={bookmarkTransferLabel(G.i18n, 'export')}
           />
           <Button
             id="button.print"
