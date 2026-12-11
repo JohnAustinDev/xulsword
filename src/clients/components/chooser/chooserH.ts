@@ -46,6 +46,11 @@ export default function handler(
       const bookgroup = element.dataset.bookgroup as BookGroupType;
       switch (type) {
         case 'bookgroup': {
+          // A group change happens only after the pointer has rested on a
+          // group for bookgroupHoverDelay. Entering any group (even the
+          // selected one) cancels a change still pending for another group.
+          if (this.bookgroupTO) clearTimeout(this.bookgroupTO);
+          this.bookgroupTO = undefined;
           if (
             bookgroup &&
             state.bookGroup !== bookgroup &&
@@ -189,6 +194,17 @@ export default function handler(
     case 'pointerleave': {
       if (ep) {
         if (this.headingmenuTO) clearTimeout(this.headingmenuTO);
+        // Moving across a book group without resting there should not change
+        // the group. Touch has no hover, and its pointerleave follows the
+        // tap, so a touch must not cancel the change it started.
+        if (
+          pointerType !== 'touch' &&
+          ofClass(['bookgroup'], e.currentTarget) &&
+          this.bookgroupTO
+        ) {
+          clearTimeout(this.bookgroupTO);
+          this.bookgroupTO = undefined;
+        }
         const ch3 = ofClass(['chaptermenu'], ep.target);
         const { relatedTarget } = ep;
         if (ch3 && relatedTarget instanceof HTMLElement) {

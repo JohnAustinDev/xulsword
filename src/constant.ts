@@ -119,7 +119,7 @@ const C = {
       },
     },
     Chooser: {
-      bookgroupHoverDelay: 300, // ms until bookGroup is changed
+      bookgroupHoverDelay: 500, // ms until bookGroup is changed
       mouseScrollMargin: 40, // px inward from top or bottom border
       headingMenuOpenDelay: 400, // ms until BIble heading menu opens
     },

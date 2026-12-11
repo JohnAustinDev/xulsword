@@ -347,6 +347,7 @@ class Chooser
                   pack="start"
                   align="center"
                   onPointerEnter={handler}
+                  onPointerLeave={handler}
                   data-bookgroup={bg}
                   data-v11n={v11n}
                 >
