@@ -65,6 +65,26 @@ document.addEventListener(
   { capture: true, passive: false },
 );
 
+// Return the --color-primary that the web-app's custom CSS gives its #root, or
+// '' if it gives none. The custom CSS is applied to a stand-in #root in a
+// hidden shadow root, so it does not style the host page.
+function customPrimaryColor(customStyle: Element): string {
+  const probe = document.createElement('div');
+  probe.style.display = 'none';
+  const shadow = probe.attachShadow({ mode: 'open' });
+  const root = document.createElement('div');
+  root.id = 'root';
+  root.className = 'bibleBrowser isWebApp';
+  if (document.documentElement.classList.contains('ownsDocument'))
+    root.classList.add('ownsDocument');
+  shadow.appendChild(customStyle.cloneNode(true));
+  shadow.appendChild(root);
+  document.body.appendChild(probe);
+  const color = getComputedStyle(root).getPropertyValue('--color-primary');
+  probe.remove();
+  return color.trim();
+}
+
 // connect is called even on reconnect, so only initialize once.
 let initialized = false;
 
@@ -110,6 +130,16 @@ socket.on('connect', () => {
       // style must be a child of div to pass through the sanitizer.
       sanitizeHTML(style, `<div><style>${css}</style></div>`);
       customStyle = style.firstElementChild?.firstElementChild ?? null;
+    }
+
+    // Give the loading spinner, which is on the host page's #root (see
+    // head.css), the web-app's primary color set by the custom CSS.
+    if (customStyle) {
+      const color = customPrimaryColor(customStyle);
+      if (color)
+        document
+          .getElementById('root')
+          ?.style.setProperty('--loader-color', color);
     }
 
     // DETERMINATION OF INITIAL BIBLE BROWSER STATE:
