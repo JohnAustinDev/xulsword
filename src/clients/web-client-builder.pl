@@ -44,13 +44,24 @@ if ("$?" eq "0") {
   my $cmd = "cp -r $xulsword/build/webapp/dist/* '$dist/'";
   print $cmd . "\n";
   `$cmd`;
-  # Copy analytics TypeScript to dist
-  my $cmd = "yarn tsc --lib es2017,dom --declaration --emitDeclarationOnly $xulsword/src/clients/analytics.ts";
+  # Copy analytics TypeScript declarations to dist. TypeScript 6 refuses to
+  # compile files named on the command line while tsconfig.json is present
+  # unless --ignoreConfig is given. Without the config, tsc reports type
+  # errors in imported modules but still emits the declarations, so its exit
+  # status is not checked; only the existence of analytics.d.ts is. The
+  # declarations go to a temporary directory so they don't litter src.
+  my $dtsdir = "$xulsword/build/webapp/analytics-dts";
+  `rm -rf "$dtsdir"`;
+  my $cmd = "yarn tsc --ignoreConfig --lib es2017,dom --declaration --emitDeclarationOnly --rootDir '$xulsword/src' --outDir '$dtsdir' $xulsword/src/clients/analytics.ts";
   print $cmd . "\n";
   `$cmd`;
-  my $cmd = "mv $xulsword/src/clients/analytics.d.ts '$dist/library'";
+  if (! -e "$dtsdir/clients/analytics.d.ts") {
+    die "ERROR: analytics.d.ts was not generated.\n";
+  }
+  my $cmd = "cp '$dtsdir/clients/analytics.d.ts' '$dist/library'";
   print $cmd . "\n";
   `$cmd`;
+  `rm -rf "$dtsdir"`;
   # Copy bibleBrowserParent.js to dist
   my $cmd = "cp $xulsword/src/clients/webapp/bibleBrowserParent.js '$dist/webapp'";
   print $cmd . "\n";
