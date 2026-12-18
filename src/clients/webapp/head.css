@@ -64,7 +64,7 @@ html.ownsDocument #root {
   left: 0;
   right: 0;
   z-index: 9999;
-  background-color: rgb(249, 249, 249);
+  background: var(--loader-url, none) 50% 50% no-repeat rgb(249, 249, 249);
   opacity: 0.8;
 }
 
@@ -73,8 +73,15 @@ color. This #root is outside the web-app's shadow root, so it cannot inherit
 the web-app's --color-primary: webapp.tsx copies the one set by the web-app's
 custom CSS into --loader-color here. Until then, or without one, the color is
 the web-app's default --color-primary (see global-htm.css). A host page may
-also set --loader-color on #root. */
+also set --loader-color on #root.
+
+A host page may instead show its own spinner image, both here and wherever the
+web-app shows its loading spinner (see .rp-loading in global-htm.css), by
+setting these on html:
+  --loader-url: url('/path/to/image');
+  --loader-ring-display: none; */
 #root:not(.finished-loading):before {
+  display: var(--loader-ring-display, block);
   content: '';
   position: absolute;
   top: 50%;

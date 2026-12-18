@@ -410,10 +410,14 @@ button,
   left: 0;
   width: 100%;
   height: 100%;
+  background: var(--loader-url, none) 50% 50% no-repeat;
 }
 /* The web-app's loading spinner, drawn in CSS so that its color follows
---color-primary, including one set by the web-app's custom CSS. */
+--color-primary, including one set by the web-app's custom CSS. A host page
+may replace it with an image, using --loader-url and --loader-ring-display
+(see head.css), which the web-app's shadow root inherits. */
 #root.isWebApp .rp-loading::before {
+  display: var(--loader-ring-display, block);
   content: '';
   position: absolute;
   top: 50%;
